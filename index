@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>兒童趣味單字學習</title>
+    <style>
+        /* 全域與響應式設定 */
+        :root {
+            --primary-yellow: #FFD700;
+            --primary-blue: #87CEEB;
+            --bg-color: #F0F8FF;
+            --text-dark: #333333;
+            --white: #FFFFFF;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #4682B4;
+            font-size: clamp(24px, 5vw, 36px);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        /* 頂部控制列 */
+        .controls {
+            background-color: var(--white);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 20px;
+        }
+
+        select, button {
+            font-size: 18px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 2px solid var(--primary-blue);
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        select {
+            background-color: var(--white);
+            max-width: 100%;
+        }
+
+        button {
+            background-color: var(--primary-yellow);
+            border: none;
+            box-shadow: 0 4px 0 #DAA520;
+            transition: transform 0.1s, box-shadow 0.1s;
+            font-weight: bold;
+        }
+
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #DAA520;
+        }
+
+        /* 頁籤設計 */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 800px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background-color: #E0E0E0;
+            box-shadow: 0 4px 0 #BDBDBD;
+            flex: 1;
+            min-width: 120px;
+            max-width: 180px;
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary-blue);
+            box-shadow: 0 4px 0 #4682B4;
+            color: var(--white);
+        }
+
+        /* 內容區域 */
+        .mode-container {
+            display: none;
+            background-color: var(--white);
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .mode-container.active {
+            display: block;
+        }
+
+        /* 單字卡字體與顏色 */
+        .word-display {
+            font-size: clamp(48px, 10vw, 80px);
+            font-weight: bold;
+            margin: 20px 0;
+            letter-spacing: 2px;
+            min-height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .meaning {
+            font-size: clamp(24px, 5vw, 36px);
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        /* 記憶策略便利貼設計 */
+        .strategy-box {
+            display: none;
+            background-color: #FFFACD;
+            border: 2px dashed #DAA520;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px auto;
+            font-size: 20px;
+            color: #444;
+            width: 80%;
+            text-align: left;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+            line-height: 1.5;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        /* 工具列 (播放、節奏、下一個) */
+        .action-bar {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .play-btn { background-color: #32CD32; box-shadow: 0 4px 0 #228B22; color: white;}
+        .play-btn:active { box-shadow: 0 0 0 #228B22; }
+        
+        .rhythm-btn { background-color: #FF69B4; box-shadow: 0 4px 0 #C71585; color: white;}
+        .rhythm-btn:active { box-shadow: 0 0 0 #C71585; }
+
+        /* 節奏發音時的音節動畫效果 */
+        .syllable-part {
+            display: inline-block;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s;
+        }
+
+        /* 輔助發音拆解樣式 */
+        .syllable-group {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 5px;
+            vertical-align: bottom;
+        }
+
+        .phonetic-hint {
+            font-size: clamp(18px, 4vw, 28px);
+            color: #E9967A;
+            margin-top: 5px;
+            font-weight: normal;
+            font-family: 'Microsoft JhengHei', sans-serif;
+        }
+
+        /* 積木與聽寫模式樣式 */
+        .block-area {
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+            margin: 20px 0; min-height: 60px; padding: 10px;
+            background-color: var(--bg-color); border-radius: 10px;
+        }
+        .letter-btn {
+            font-size: 24px; width: 50px; height: 50px; border-radius: 10px;
+            background-color: var(--primary-blue); color: white;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 0 #4682B4;
+        }
+        .dictation-input {
+            font-size: 32px; text-align: center; padding: 10px;
+            width: 80%; max-width: 400px; border: 3px dashed var(--primary-blue);
+            border-radius: 10px; margin-bottom: 20px; text-transform: lowercase;
+        }
+        .feedback { font-size: 24px; font-weight: bold; min-height: 35px; margin-bottom: 15px; }
+
+    </style>
+</head>
+<body>
+
+    <h1>🌟 兒童趣味單字學習 🌟</h1>
+
+    <div class="controls">
+        <div>
+            <label for="voiceSelect">🗣️ 語音：</label>
+            <select id="voiceSelect"></select>
+        </div>
+        <div>
+            <label for="levelSelect">📚 級別：</label>
+            <select id="levelSelect">
+                <option value="all">全部單字</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchMode('modeA')">📖 學習模式</button>
+        <button class="tab-btn" onclick="switchMode('modeB')">🧩 積木模式</button>
+        <button class="tab-btn" onclick="switchMode('modeC')">⌨️ 聽寫模式</button>
+        <button class="tab-btn" onclick="switchMode('modeD')">🎧 英聽模式</button>
+    </div>
+
+    <div id="modeA" class="mode-container active">
+        <div class="meaning" id="meanA">中文</div>
+        <div class="word-display" id="wordA">Word</div>
+        
+        <div class="btn-group">
+            <button id="toggleSyllableBtn" onclick="toggleSyllable()">🔍 顯示音節</button>
+            <button id="togglePhoneticBtn" onclick="togglePhonetic()">🧩 中文輔助發音</button>
+            <button id="toggleStrategyBtn" onclick="toggleStrategy()">💡 記憶小撇步</button>
+        </div>
+        
+        <div id="strategyBox" class="strategy-box">這裡會顯示記憶口訣！</div>
+
+        <div class="action-bar">
+            <button class="play-btn" onclick="playAudio()">🔊 播放發音</button>
+            <button class="rhythm-btn" onclick="playRhythm()">🥁 節奏發音</button>
+            <button onclick="nextWord()">➡️ 下一個</button>
+        </div>
+    </div>
+
+    <div id="modeB" class="mode-container">
+        <div class="meaning" id="meanB">中文</div>
+        <div class="feedback" id="feedbackB"></div>
+        <div class="block-area" id="answerAreaB"></div>
+        <div class="block-area" id="lettersAreaB"></div>
+        <div class="action-bar">
+            <button class="play-btn" onclick="playAudio()">🔊 播放發音</button>
+            <button onclick="resetBlocks()">🔄 重置積木</button>
+            <button onclick="nextWord()">➡️ 下一個</button>
+        </div>
+    </div>
+
+    <div id="modeC" class="mode-container">
+        <div class="meaning" id="meanC">中文</div>
+        <div class="feedback" id="feedbackC"></div>
+        <input type="text" id="dictationInput" class="dictation-input" placeholder="請輸入單字..." autocomplete="off">
+        <div class="action-bar">
+            <button class="play-btn" onclick="playAudio()">🔊 播放發音</button>
+            <button onclick="checkDictation()">✅ 送出檢查</button>
+            <button onclick="nextWord()">➡️ 下一個</button>
+        </div>
+    </div>
+
+    <div id="modeD" class="mode-container">
+        <div class="feedback" id="feedbackD">🎧 請聽發音，寫下單字與中文</div>
+        
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+            <input type="text" id="listenWordInput" class="dictation-input" style="margin-bottom: 0;" placeholder="請寫出英文..." autocomplete="off">
+            <input type="text" id="listenMeaningInput" class="dictation-input" style="margin-bottom: 20px; text-transform: none;" placeholder="請寫出中文意思..." autocomplete="off">
+        </div>
+
+        <div class="action-bar">
+            <button class="play-btn" onclick="playAudio()">🔊 播放發音</button>
+            <button onclick="checkListening()">✅ 送出檢查</button>
+            <button onclick="nextWord()">➡️ 下一個</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 內建單字庫 ---
+        const allWords = [
+            {word: "celebrity", meaning: "名流、名人", syllable: "ce-leb-ri-ty", phonetic: "捨-勒-柏-踢", strategy: "🗣️ 發音聯想：讀音像『捨勒柏踢』 ➡️ 名人走紅地毯時，為了維持形象，就算裙子再長、鞋子再卡，也要大方地『捨』棄『勒』人的包袱，帥氣地擺出『柏』（Pose）順便『踢』開障礙物。"   },       
+            {word: "awesome", meaning: "很棒的", syllable: "awe-some", phonetic: "喔-神", strategy: "🗣️ 發音聯想：讀音像『喔神』 ➡️ 看到這東西太厲害了，忍不住喊『喔！神！』覺得很棒。" },
+            {word: "perfect", meaning: "完美的", syllable: "per-fect", phonetic: "潑兒-費克特", strategy: "📌 字首字根：per (完全) + fect (做) ➡️ 把事情完完全全做到最好，就是『完美的』。" },
+            {word: "reflection", meaning: "倒影", syllable: "re-flec-tion", phonetic: "瑞-弗萊克-遜", strategy: "📌 字首拆解：re 有『返回』的意思，光線照到水面『返回』來的影像，就是倒影。" },
+            {word: "upset", meaning: "難過的", syllable: "up-set", phonetic: "阿普-瑟特", strategy: "🗣️ 圖像聯想：up (上) + set (放置) ➡️ 心情像被『懸在半空中』下不來，讓人感到心煩、難過。" },
+            {word: "mean", meaning: "惡劣的", syllable: "mean", phonetic: "抿", strategy: "🗣️ 諧音聯想：讀音像『抿』 ➡️ 氣到『抿』著嘴唇，態度變得很惡劣。" },
+            {word: "ruin", meaning: "破壞", syllable: "ru-in", phonetic: "如-茵", strategy: "🗣️ 諧音聯想：讀音像『如茵』 ➡️ 綠草『如茵』的漂亮草皮被腳踏車壓過，遭到了『破壞』。" },
+            {word: "fortunately", meaning: "幸運地", syllable: "for-tu-nate-ly", phonetic: "佛-秋-內特-裡", strategy: "📌 家族記憶：fortune (財富/好運) 加上字尾 -ately，帶著好運做事情 ➡️ 幸運地。" },
+            {word: "rest", meaning: "其餘；剩餘部分", syllable: "rest", phonetic: "瑞斯特", strategy: "📌 意義聯想：把事情做完後就可以『休息 (rest)』，所以也用來指事物『剩餘的部分』。" },
+            {word: "certainly", meaning: "必定", syllable: "cer-tain-ly", phonetic: "瑟-吞-裡", strategy: "📌 基礎延伸：certain 是『確定的』，加上 -ly 變成副詞，代表『很確定地』➡️ 必定。" },
+            {word: "reply", meaning: "回答；回覆", syllable: "re-ply", phonetic: "瑞-普萊", strategy: "📌 字首字根：re (回來) + ply (折疊/傳遞) ➡️ 把訊息重新傳遞回去給對方 ➡️ 回覆。" },
+            {word: "surprise", meaning: "驚訝", syllable: "sur-prise", phonetic: "瑟-普萊斯", strategy: "📌 字首字根：sur (在...之上/突然) + prise (抓住) ➡️ 突然被從背後抓住 ➡️ 嚇了一跳、感到驚訝。" },
+            {word: "pause", meaning: "停頓", syllable: "pause", phonetic: "跑死", strategy: "🗣️ 諧音聯想：讀音像『跑死』 ➡️ 跑到快累死了，需要『停頓』休息一下。" },
+            {word: "memory", meaning: "回憶；記憶（力）", syllable: "mem-o-ry", phonetic: "妹-摸-瑞", strategy: "📌 聯想記憶：memo (備忘錄) 寫下來，就是為了幫助大腦的 memory (記憶)。" }
+        ];
+
+        let currentWords = [];
+        let currentIndex = 0;
+        let isSyllableShown = false;
+        let isStrategyShown = false;
+        let isPhoneticShown = false;
+        let currentMode = 'modeA';
+        let blockAnswer = "";
+        let rhythmTimeout = null;
+
+        // --- 2. 語音系統初始化 ---
+        const voiceSelect = document.getElementById('voiceSelect');
+        let synth = window.speechSynthesis;
+        let voices = [];
+
+        function populateVoiceList() {
+            voices = synth.getVoices();
+            voiceSelect.innerHTML = '';
+            let defaultSet = false;
+            voices.forEach((voice, i) => {
+                const option = document.createElement('option');
+                option.textContent = `${voice.name} (${voice.lang})`;
+                option.value = i;
+                if (!defaultSet && (voice.name.includes('Google US') || voice.lang.includes('en-US'))) {
+                    option.selected = true;
+                    defaultSet = true;
+                }
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        populateVoiceList();
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = populateVoiceList;
+        }
+
+        function playAudio() {
+            synth.cancel(); 
+            clearTimeout(rhythmTimeout); 
+            if (currentWords.length === 0) return;
+            
+            const word = currentWords[currentIndex].word;
+            const utterThis = new SpeechSynthesisUtterance(word);
+            const selectedOption = voiceSelect.options[voiceSelect.selectedIndex];
+            if (selectedOption) utterThis.voice = voices[selectedOption.value];
+            utterThis.rate = 0.8; 
+            synth.speak(utterThis);
+        }
+
+        // --- 節奏發音法 ---
+        function playRhythm() {
+            synth.cancel(); 
+            clearTimeout(rhythmTimeout);
+            if (currentWords.length === 0) return;
+
+            const currentItem = currentWords[currentIndex];
+            const syllables = currentItem.syllable.split('-');
+            const wordDisplay = document.getElementById('wordA');
+            const phons = currentItem.phonetic ? currentItem.phonetic.split('-') : [];
+            
+            wordDisplay.innerHTML = syllables.map((s, idx) => {
+                const hint = phons[idx] ? `<span class="phonetic-hint" style="font-size:0.5em;">${phons[idx]}</span>` : '';
+                return `
+                <div id="syl-${idx}" class="syllable-group" style="transition: transform 0.2s, opacity 0.2s;">
+                    <span class="syllable-part" style="transition: none;">${colorizeWord(s)}</span>
+                    ${hint}
+                </div>`;
+            }).join(' <div style="font-size: 0.6em; opacity: 0.7; display: flex; align-items: center; padding-bottom: 20px;">👏</div> ');
+
+            let i = 0;
+            const selectedOption = voiceSelect.options[voiceSelect.selectedIndex];
+
+            function speakNext() {
+                for(let j=0; j<syllables.length; j++) {
+                    const el = document.getElementById(`syl-${j}`);
+                    if(el) {
+                        el.style.transform = 'scale(0.8)';
+                        el.style.opacity = '0.4';
+                    }
+                }
+
+                if (i < syllables.length) {
+                    const currentEl = document.getElementById(`syl-${i}`);
+                    if(currentEl) {
+                        currentEl.style.transform = 'scale(1.2)';
+                        currentEl.style.opacity = '1';
+                    }
+
+                    const utter = new SpeechSynthesisUtterance(syllables[i]);
+                    if (selectedOption) utter.voice = voices[selectedOption.value];
+                    utter.rate = 0.5; 
+
+                    utter.onend = () => {
+                        rhythmTimeout = setTimeout(speakNext, 300); 
+                    };
+                    synth.speak(utter);
+                    i++;
+                } else {
+                    for(let j=0; j<syllables.length; j++) {
+                        const el = document.getElementById(`syl-${j}`);
+                        if(el) {
+                            el.style.transform = 'scale(1)';
+                            el.style.opacity = '1';
+                        }
+                    }
+                    rhythmTimeout = setTimeout(() => {
+                        playAudio();
+                        setTimeout(() => {
+                            if(isPhoneticShown) {
+                                renderPhoneticView(currentItem);
+                            } else if(isSyllableShown) {
+                                document.getElementById('wordA').innerHTML = colorizeWord(currentItem.syllable);
+                            } else {
+                                document.getElementById('wordA').innerHTML = colorizeWord(currentItem.word);
+                            }
+                        }, 1500);
+                    }, 500);
+                }
+            }
+            
+            speakNext(); 
+        }
+
+        function renderPhoneticView(currentItem) {
+            const syls = currentItem.syllable.split('-');
+            const phons = currentItem.phonetic ? currentItem.phonetic.split('-') : [];
+            let html = '';
+            for(let i=0; i<syls.length; i++) {
+                const hint = phons[i] ? phons[i] : '';
+                html += `
+                <div class="syllable-group">
+                    <span class="syllable-part">${colorizeWord(syls[i])}</span>
+                    <span class="phonetic-hint">${hint}</span>
+                </div>`;
+            }
+            document.getElementById('wordA').innerHTML = html;
+        }
+
+        // --- 3. 分組學習與初始化 ---
+        const levelSelect = document.getElementById('levelSelect');
+
+        function initLevels() {
+            const groupSize = 10;
+            const totalLevels = Math.ceil(allWords.length / groupSize);
+            for (let i = 1; i <= totalLevels; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `Level ${i}`;
+                levelSelect.appendChild(option);
+            }
+        }
+
+        levelSelect.addEventListener('change', (e) => {
+            const level = e.target.value;
+            if (level === 'all') {
+                currentWords = [...allWords];
+            } else {
+                const start = (level - 1) * 10;
+                currentWords = allWords.slice(start, start + 10);
+            }
+            currentIndex = 0;
+            updateUI();
+        });
+
+        // --- 4. 介面與邏輯更新 ---
+        function colorizeWord(wordStr) {
+            return wordStr.split('').map(char => {
+                if (/[aeiou]/i.test(char)) return `<span style="color: red;">${char}</span>`;
+                if (/[a-z]/i.test(char)) return `<span style="color: blue;">${char}</span>`;
+                return char;
+            }).join('');
+        }
+
+        function updateUI() {
+            synth.cancel(); 
+            clearTimeout(rhythmTimeout);
+
+            if (currentWords.length === 0) return;
+            const currentItem = currentWords[currentIndex];
+
+            // 模式 A 更新 
+            document.getElementById('meanA').textContent = currentItem.meaning;
+            isSyllableShown = false;
+            document.getElementById('toggleSyllableBtn').textContent = "🔍 顯示音節";
+            isPhoneticShown = false;
+            document.getElementById('togglePhoneticBtn').textContent = "🧩 中文輔助發音";
+            isStrategyShown = false;
+            document.getElementById('strategyBox').style.display = 'none';
+            document.getElementById('toggleStrategyBtn').textContent = "💡 記憶小撇步";
+            document.getElementById('strategyBox').innerHTML = currentItem.strategy || "多念幾次就記住囉！";
+            document.getElementById('wordA').innerHTML = colorizeWord(currentItem.word);
+
+            // 模式 B 更新
+            document.getElementById('meanB').textContent = currentItem.meaning;
+            document.getElementById('feedbackB').textContent = "";
+            document.getElementById('feedbackB').style.color = "";
+            resetBlocks();
+
+            // 模式 C 更新
+            document.getElementById('meanC').textContent = currentItem.meaning;
+            document.getElementById('feedbackC').textContent = "";
+            document.getElementById('dictationInput').value = "";
+            
+            // 模式 D 更新
+            document.getElementById('feedbackD').textContent = "🎧 請聽發音，寫下單字與中文";
+            document.getElementById('feedbackD').style.color = "#4682B4";
+            document.getElementById('listenWordInput').value = "";
+            document.getElementById('listenMeaningInput').value = "";
+
+            playAudio();
+        }
+
+        function nextWord() {
+            currentIndex++;
+            if (currentIndex >= currentWords.length) {
+                alert("🎉 恭喜！這個階段的單字都練習完囉！");
+                currentIndex = 0;
+            }
+            updateUI();
+        }
+
+        function switchMode(modeId) {
+            currentMode = modeId;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('.mode-container').forEach(container => container.classList.remove('active'));
+            document.getElementById(modeId).classList.add('active');
+            updateUI();
+        }
+
+        // --- 模式 A 專屬邏輯 ---
+        function toggleSyllable() {
+            const currentItem = currentWords[currentIndex];
+            const wordElement = document.getElementById('wordA');
+            const btnElement = document.getElementById('toggleSyllableBtn');
+
+            isSyllableShown = !isSyllableShown;
+            if (isSyllableShown) {
+                isPhoneticShown = false;
+                document.getElementById('togglePhoneticBtn').textContent = "🧩 中文輔助發音";
+                wordElement.innerHTML = colorizeWord(currentItem.syllable);
+                btnElement.textContent = "隱藏音節";
+            } else {
+                wordElement.innerHTML = colorizeWord(currentItem.word);
+                btnElement.textContent = "🔍 顯示音節";
+            }
+        }
+
+        function togglePhonetic() {
+            const currentItem = currentWords[currentIndex];
+            const wordElement = document.getElementById('wordA');
+            const btnElement = document.getElementById('togglePhoneticBtn');
+
+            isPhoneticShown = !isPhoneticShown;
+            
+            if (isPhoneticShown) {
+                isSyllableShown = false; 
+                document.getElementById('toggleSyllableBtn').textContent = "🔍 顯示音節";
+                renderPhoneticView(currentItem);
+                btnElement.textContent = "👀 隱藏輔助發音";
+            } else {
+                wordElement.innerHTML = colorizeWord(currentItem.word);
+                btnElement.textContent = "🧩 中文輔助發音";
+            }
+        }
+
+        function toggleStrategy() {
+            const box = document.getElementById('strategyBox');
+            const btn = document.getElementById('toggleStrategyBtn');
+            isStrategyShown = !isStrategyShown;
+            
+            if (isStrategyShown) {
+                box.style.display = 'block';
+                btn.textContent = "收起小撇步";
+            } else {
+                box.style.display = 'none';
+                btn.textContent = "💡 記憶小撇步";
+            }
+        }
+
+        // --- 模式 B、C、D 邏輯 ---
+        function resetBlocks() {
+            const currentItem = currentWords[currentIndex];
+            blockAnswer = "";
+            const lettersArea = document.getElementById('lettersAreaB');
+            const answerArea = document.getElementById('answerAreaB');
+            lettersArea.innerHTML = "";
+            answerArea.innerHTML = "";
+
+            let letters = currentItem.word.split('').sort(() => Math.random() - 0.5);
+            letters.forEach((char) => {
+                const btn = document.createElement('button');
+                btn.className = 'letter-btn';
+                btn.textContent = char;
+                btn.onclick = () => {
+                    btn.style.display = 'none'; blockAnswer += char;
+                    const ansBox = document.createElement('div');
+                    ansBox.className = 'letter-btn'; ansBox.textContent = char;
+                    document.getElementById('answerAreaB').appendChild(ansBox);
+                    if (blockAnswer.length === currentItem.word.length) {
+                        if (blockAnswer === currentItem.word) {
+                            document.getElementById('feedbackB').textContent = "⭕ 答對了！太棒了！";
+                            document.getElementById('feedbackB').style.color = "green";
+                            playAudio();
+                        } else {
+                            document.getElementById('feedbackB').textContent = "❌ 拼錯囉，再試一次！";
+                            document.getElementById('feedbackB').style.color = "red";
+                            setTimeout(resetBlocks, 1500);
+                        }
+                    }
+                };
+                lettersArea.appendChild(btn);
+            });
+        }
+
+        // 聽寫模式檢查
+        function checkDictation() {
+            const inputVal = document.getElementById('dictationInput').value.trim().toLowerCase();
+            const currentWord = currentWords[currentIndex].word.toLowerCase();
+            const feedback = document.getElementById('feedbackC');
+            if (inputVal === currentWord) {
+                feedback.textContent = "⭕ 完美！完全正確！";
+                feedback.style.color = "green";
+                playAudio();
+            } else {
+                feedback.textContent = "❌ 不太對喔，再聽一次聲音試試看！";
+                feedback.style.color = "red";
+            }
+        }
+
+        document.getElementById('dictationInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkDictation();
+        });
+
+        // 英聽模式檢查 (同時檢查中英文)
+        function checkListening() {
+            const wordInput = document.getElementById('listenWordInput').value.trim().toLowerCase();
+            const meaningInput = document.getElementById('listenMeaningInput').value.trim();
+            const currentItem = currentWords[currentIndex];
+            const currentWord = currentItem.word.toLowerCase();
+            const currentMeaning = currentItem.meaning;
+            const feedback = document.getElementById('feedbackD');
+
+            let wordCorrect = (wordInput === currentWord);
+            let meaningCorrect = (meaningInput === currentMeaning);
+
+            if (wordCorrect && meaningCorrect) {
+                feedback.textContent = "⭕ 太厲害了！英文和中文都完全正確！";
+                feedback.style.color = "green";
+                playAudio();
+            } else if (wordCorrect && !meaningCorrect) {
+                feedback.textContent = `⚠️ 英文對了！但中文翻譯是「${currentMeaning}」喔！`;
+                feedback.style.color = "#DAA520";
+            } else if (!wordCorrect && meaningCorrect) {
+                feedback.textContent = `⚠️ 中文對了！但英文拼法不太對，再試試！`;
+                feedback.style.color = "#DAA520";
+            } else {
+                feedback.textContent = "❌ 都不太對喔，再多聽幾次聲音試試看！";
+                feedback.style.color = "red";
+            }
+        }
+
+        // 英聽模式輸入框支援 Enter 鍵快速操作
+        document.getElementById('listenWordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('listenMeaningInput').focus();
+        });
+        document.getElementById('listenMeaningInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkListening();
+        });
+
+        // --- 程式啟動執行 ---
+        initLevels();
+        currentWords = [...allWords];
+        updateUI();
+
+    </script>
+</body>
+</html>
